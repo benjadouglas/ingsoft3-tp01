@@ -24,8 +24,9 @@ async function identity(repo, flags) {
     };
     if (!session.sessionId) throw new Error('No se pudo identificar la sesión; pasá --harness y --session-id');
     const projects = join(env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'projects');
-    const dirs = await readdir(projects).catch(() => []);
-    for (const dir of dirs) {
+    // Solo carpetas: un archivo suelto como .DS_Store hace fallar la lectura con ENOTDIR.
+    const dirs = (await readdir(projects, { withFileTypes: true }).catch(() => [])).filter(d => d.isDirectory());
+    for (const { name: dir } of dirs) {
         const log = await readOptional(join(projects, dir, `${session.sessionId}.jsonl`));
         if (!log) continue;
         const records = log.trim().split('\n').flatMap(line => { try { return [JSON.parse(line)]; } catch { return []; } });
